@@ -1,0 +1,1696 @@
+<!DOCTYPE html>
+<html lang="ko" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>트레이딩 원칙 자동 체크 매매일지</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Google Fonts: Inter & Noto Sans KR -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans KR', 'sans-serif'],
+          },
+          colors: {
+            hts: {
+              bg: '#0f172a',
+              card: '#1e293b',
+              border: '#334155',
+              up: '#f43f5e',
+              down: '#3b82f6',
+              pass: '#10b981',
+              fail: '#f59e0b',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* 커스텀 스크롤바 및 숫자 폰트 정렬 */
+    body {
+      background-color: #0f172a;
+      color: #f8fafc;
+      font-feature-settings: "tnum" on, "lnum" on;
+    }
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+    /* time, date input 다크모드 아이콘 반전 */
+    input[type="date"]::-webkit-calendar-picker-indicator,
+    input[type="time"]::-webkit-calendar-picker-indicator {
+      filter: invert(0.8);
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-[#0f172a] text-slate-100 antialiased selection:bg-rose-500/30">
+
+  <!-- ==================== 상단 네비게이션 & 데이터 관리 바 ==================== -->
+  <header class="sticky top-0 z-30 border-b border-[#334155] bg-[#0f172a]/90 backdrop-blur-md">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+      <!-- 로고 및 타이틀 -->
+      <div class="flex items-center gap-3">
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-rose-500 to-blue-600 shadow-lg shadow-rose-500/10">
+          <svg class="h-6 w-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base font-bold tracking-tight text-white sm:text-lg">PRINCIPLE TRADER</h1>
+          <p class="text-xs text-slate-400">매매원칙 자동 체크 &amp; 통계 매매일지</p>
+        </div>
+      </div>
+
+      <!-- 데이터 백업/복원/초기화 버튼 그룹 -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btnExportCsv" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-[#334155] bg-[#1e293b] px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-slate-500 hover:bg-slate-700">
+          <svg class="h-3.5 w-3.5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" /></svg>
+          CSV(엑셀)
+        </button>
+        <button id="btnExportJson" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-[#334155] bg-[#1e293b] px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-slate-500 hover:bg-slate-700">
+          <svg class="h-3.5 w-3.5 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 16.5V9.75m0 0l3 3m-3-3l-3 3M6.75 19.5a4.5 4.5 0 01-1.41-8.775 5.25 5.25 0 0110.233-2.33 3 3 0 013.758 3.848A3.752 3.752 0 0118 19.5H6.75z" /></svg>
+          JSON 백업
+        </button>
+        <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#334155] bg-[#1e293b] px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-slate-500 hover:bg-slate-700">
+          <svg class="h-3.5 w-3.5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 16.5V9.75m0 0l3 3m-3-3l-3 3M6.75 19.5a4.5 4.5 0 01-1.41-8.775 5.25 5.25 0 0110.233-2.33 3 3 0 013.758 3.848A3.752 3.752 0 0118 19.5H6.75z" /></svg>
+          JSON 불러오기
+          <input id="inputImportJson" type="file" accept=".json" class="hidden" />
+        </label>
+        <button id="btnResetAll" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-1.5 text-xs font-medium text-rose-400 transition hover:bg-rose-500/20">
+          <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" /></svg>
+          초기화
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6">
+
+    <!-- ==================== 1. 오늘의 기본 설정 바 ==================== -->
+    <section class="rounded-2xl border border-[#334155] bg-[#1e293b] p-4 shadow-lg sm:p-5">
+      <div class="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
+        <div class="flex items-center gap-2.5">
+          <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-800 text-amber-400">
+            <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+          </span>
+          <div>
+            <h2 class="text-sm font-bold text-white">오늘의 기본 설정</h2>
+            <p id="activeRuleSummary" class="text-xs text-slate-400">주간: 점심(11:30~13:30) 눌림 / 종베(15:00~15:30) · 야간: 08:00~11:00</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <!-- 당일 예수금 -->
+          <div class="flex items-center gap-2 rounded-xl border border-[#334155] bg-[#0f172a] px-3 py-2">
+            <label for="globalDeposit" class="whitespace-nowrap text-xs font-medium text-slate-400">당일 예수금</label>
+            <input id="globalDeposit" type="text" inputmode="numeric" value="10,000,000"
+              class="w-32 bg-transparent text-right text-sm font-bold text-white outline-none focus:text-emerald-400" />
+            <span class="text-xs text-slate-400">원</span>
+          </div>
+
+          <!-- 당일 근무 형태 토글 -->
+          <div class="inline-flex rounded-xl border border-[#334155] bg-[#0f172a] p-1">
+            <button id="btnShiftDay" type="button" data-shift="주간근무"
+              class="rounded-lg px-3.5 py-1.5 text-xs font-semibold transition">
+              ☀️ 주간근무
+            </button>
+            <button id="btnShiftNight" type="button" data-shift="야간근무"
+              class="rounded-lg px-3.5 py-1.5 text-xs font-semibold transition">
+              🌙 야간근무
+            </button>
+          </div>
+
+          <!-- 시간 설정 모달 열기 -->
+          <button id="btnOpenTimeModal" type="button"
+            class="inline-flex items-center gap-1.5 rounded-xl border border-[#334155] bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-200 transition hover:border-slate-500 hover:bg-slate-700">
+            <svg class="h-4 w-4 text-slate-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+            시간 설정
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. 상단 KPI 요약 카드 4개 ==================== -->
+    <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <!-- KPI 1: 총 누적 손익 -->
+      <div class="rounded-2xl border border-[#334155] bg-[#1e293b] p-5 shadow-md">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-medium text-slate-400">총 누적 손익</span>
+          <span class="rounded-md bg-slate-800 px-2 py-0.5 text-[11px] text-slate-400">KRW</span>
+        </div>
+        <div id="kpiTotalPnl" class="mt-2 text-2xl font-bold tracking-tight text-white">0원</div>
+        <div class="mt-1 flex items-center justify-between text-xs">
+          <span class="text-slate-400">평균 수익률</span>
+          <span id="kpiAvgReturn" class="font-semibold text-slate-300">0.00%</span>
+        </div>
+      </div>
+
+      <!-- KPI 2: 전체 승률 -->
+      <div class="rounded-2xl border border-[#334155] bg-[#1e293b] p-5 shadow-md">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-medium text-slate-400">전체 승률</span>
+          <span id="kpiTotalTrades" class="rounded-md bg-slate-800 px-2 py-0.5 text-[11px] text-slate-300">0전 0승 0패</span>
+        </div>
+        <div id="kpiWinRate" class="mt-2 text-2xl font-bold tracking-tight text-white">0.0%</div>
+        <div class="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+          <div id="kpiWinRateBar" class="h-full rounded-full bg-rose-500 transition-all duration-500" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- KPI 3: 전체 손익비 -->
+      <div class="rounded-2xl border border-[#334155] bg-[#1e293b] p-5 shadow-md">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-medium text-slate-400">전체 손익비 (R:R)</span>
+          <span class="rounded-md bg-slate-800 px-2 py-0.5 text-[11px] text-slate-400">평균익절/손절</span>
+        </div>
+        <div id="kpiProfitFactor" class="mt-2 text-2xl font-bold tracking-tight text-white">0.00</div>
+        <div id="kpiAvgWinLoss" class="mt-1 truncate text-xs text-slate-400">익절 0원 / 손절 0원</div>
+      </div>
+
+      <!-- KPI 4: 원칙 준수율 -->
+      <div class="rounded-2xl border border-[#334155] bg-[#1e293b] p-5 shadow-md">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-medium text-slate-400">원칙 준수율 (비중+시간)</span>
+          <span id="kpiRuleCount" class="rounded-md bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-400">0 / 0건</span>
+        </div>
+        <div id="kpiComplianceRate" class="mt-2 text-2xl font-bold tracking-tight text-emerald-400">0.0%</div>
+        <div class="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+          <div id="kpiComplianceBar" class="h-full rounded-full bg-emerald-500 transition-all duration-500" style="width: 0%"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. 매매 기록 입력 폼 & 실시간 원칙 체크 ==================== -->
+    <section class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <!-- 입력 폼 (좌측 8칸) -->
+      <div class="rounded-2xl border border-[#334155] bg-[#1e293b] p-5 shadow-lg lg:col-span-8">
+        <div class="mb-4 flex items-center justify-between border-b border-[#334155] pb-3">
+          <h2 class="flex items-center gap-2 text-base font-bold text-white">
+            <span class="h-2.5 w-2.5 rounded-full bg-rose-500"></span>
+            새 매매 기록 작성
+          </h2>
+          <span class="text-xs text-slate-400">입력 즉시 우측에서 원칙 위반 여부를 자동 판정합니다</span>
+        </div>
+
+        <form id="tradeForm" class="space-y-4">
+          <!-- 1행: 날짜, 시간, 종목명, 근무형태 -->
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-4">
+            <div>
+              <label for="tradeDate" class="mb-1 block text-xs font-medium text-slate-400">매매 날짜</label>
+              <input id="tradeDate" type="date" required
+                class="w-full rounded-xl border border-[#334155] bg-[#0f172a] px-3 py-2 text-sm text-white outline-none transition focus:border-rose-500" />
+            </div>
+            <div>
+              <label for="tradeTime" class="mb-1 block text-xs font-medium text-slate-400">매매 시간 (HH:MM)</label>
+              <input id="tradeTime" type="time" required
+                class="w-full rounded-xl border border-[#334155] bg-[#0f172a] px-3 py-2 text-sm text-white outline-none transition focus:border-rose-500" />
+            </div>
+            <div>
+              <label for="tradeStock" class="mb-1 block text-xs font-medium text-slate-400">종목명</label>
+              <input id="tradeStock" type="text" placeholder="예: 삼성전자, 한미반도체" required
+                class="w-full rounded-xl border border-[#334155] bg-[#0f172a] px-3 py-2 text-sm text-white placeholder-slate-500 outline-none transition focus:border-rose-500" />
+            </div>
+            <div>
+              <label for="tradeShift" class="mb-1 block text-xs font-medium text-slate-400">근무 형태</label>
+              <select id="tradeShift"
+                class="w-full rounded-xl border border-[#334155] bg-[#0f172a] px-3 py-2 text-sm text-white outline-none transition focus:border-rose-500">
+                <option value="주간근무">☀️ 주간근무</option>
+                <option value="야간근무">🌙 야간근무</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- 2행: 매매법 선택 버튼 -->
+          <div>
+            <label class="mb-1.5 block text-xs font-medium text-slate-400">매매법 분류</label>
+            <div class="grid grid-cols-4 gap-2" id="strategyRadioGroup">
+              <button type="button" data-strategy="눌림" class="strategy-btn rounded-xl border border-rose-500 bg-rose-500/20 py-2 text-xs font-bold text-rose-300 transition">눌림</button>
+              <button type="button" data-strategy="돌파" class="strategy-btn rounded-xl border border-[#334155] bg-[#0f172a] py-2 text-xs font-medium text-slate-300 transition hover:border-slate-500">돌파</button>
+              <button type="button" data-strategy="종베" class="strategy-btn rounded-xl border border-[#334155] bg-[#0f172a] py-2 text-xs font-medium text-slate-300 transition hover:border-slate-500">종베</button>
+              <button type="button" data-strategy="기타" class="strategy-btn rounded-xl border border-[#334155] bg-[#0f172a] py-2 text-xs font-medium text-slate-300 transition hover:border-slate-500">기타</button>
+            </div>
+            <input type="hidden" id="tradeStrategy" value="눌림" />
+          </div>
+
+          <!-- 3행: 당일 예수금, 매수금액, 손익금 -->
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div>
+              <label for="tradeDeposit" class="mb-1 block text-xs font-medium text-slate-400">당일 예수금 (원)</label>
+              <input id="tradeDeposit" type="text" inputmode="numeric" required
+                class="w-full rounded-xl border border-[#334155] bg-[#0f172a] px-3 py-2 text-right text-sm font-semibold text-white outline-none transition focus:border-rose-500" />
+            </div>
+            <div>
+              <label for="tradeBuyAmount" class="mb-1 flex items-center justify-between text-xs font-medium text-slate-400">
+                <span>매수금액 (원)</span>
+                <span id="liveWeightBadge" class="font-semibold text-slate-300">비중 0.0%</span>
+              </label>
+              <input id="tradeBuyAmount" type="text" inputmode="numeric" placeholder="예: 12,000,000" required
+                class="w-full rounded-xl border border-[#334155] bg-[#0f172a] px-3 py-2 text-right text-sm font-semibold text-white placeholder-slate-600 outline-none transition focus:border-rose-500" />
+            </div>
+            <div>
+              <label for="tradePnl" class="mb-1 flex items-center justify-between text-xs font-medium text-slate-400">
+                <span>실현 손익금 (원, 손실은 -)</span>
+                <span id="liveReturnBadge" class="font-semibold text-slate-300">0.00%</span>
+              </label>
+              <input id="tradePnl" type="text" inputmode="text" placeholder="예: 350,000 또는 -150,000" required
+                class="w-full rounded-xl border border-[#334155] bg-[#0f172a] px-3 py-2 text-right text-sm font-semibold text-white placeholder-slate-600 outline-none transition focus:border-rose-500" />
+            </div>
+          </div>
+
+          <!-- 4행: 조건부 체크박스 옵션 (불타기 & 종베 추매) -->
+          <div class="flex flex-wrap items-center gap-3 rounded-xl border border-[#334155] bg-[#0f172a]/70 p-3">
+            <!-- 불타기 체크 -->
+            <label class="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-200">
+              <input id="chkPyramiding" type="checkbox" class="h-4 w-4 rounded border-slate-600 bg-slate-800 accent-rose-500" />
+              🔥 불타기 매매 (150% 초과 허용)
+            </label>
+
+            <!-- 불타기 하위 필수: 평단 손절 설정 -->
+            <label id="wrapStopLoss" class="hidden inline-flex cursor-pointer items-center gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-xs font-semibold text-amber-300">
+              <input id="chkStopLossSet" type="checkbox" class="h-4 w-4 rounded border-amber-500 bg-slate-900 accent-emerald-500" />
+              평단 손절 설정 완료 (필수)
+            </label>
+
+            <!-- 종베 전용: 익일 추매로 150% 채우기 -->
+            <label id="wrapOvernightAdd" class="hidden inline-flex cursor-pointer items-center gap-2 rounded-lg border border-sky-500/40 bg-sky-500/10 px-2.5 py-1 text-xs font-semibold text-sky-300">
+              <input id="chkOvernightAdd" type="checkbox" class="h-4 w-4 rounded border-sky-500 bg-slate-900 accent-sky-500" />
+              익일 추매로 150% 채우기 (기본 80% → 150% 허용)
+            </label>
+          </div>
+
+          <!-- 5행: 복기 메모 & 제출 버튼 -->
+          <div class="flex flex-col gap-3 sm:flex-row">
+            <input id="tradeMemo" type="text" placeholder="매매 근거, 잘한 점, 개선할 점 등 복기 메모를 입력하세요..."
+              class="flex-1 rounded-xl border border-[#334155] bg-[#0f172a] px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none transition focus:border-rose-500" />
+            <button type="submit"
+              class="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-rose-500 to-rose-600 px-6 py-2.5 text-sm font-bold text-white shadow-lg shadow-rose-500/20 transition hover:from-rose-400 hover:to-rose-500 active:scale-[0.98]">
+              <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
+              매매일지 기록하기
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- 실시간 원칙 체크 프리뷰 패널 (우측 4칸) -->
+      <div class="flex flex-col justify-between rounded-2xl border border-[#334155] bg-[#1e293b] p-5 shadow-lg lg:col-span-4">
+        <div>
+          <div class="mb-4 flex items-center justify-between border-b border-[#334155] pb-3">
+            <h3 class="text-sm font-bold text-white">실시간 원칙 체크 프리뷰</h3>
+            <span id="previewOverallBadge" class="rounded-full bg-slate-800 px-2.5 py-0.5 text-[11px] font-bold text-slate-400">대기 중</span>
+          </div>
+
+          <div class="space-y-3">
+            <!-- 비중 원칙 프리뷰 카드 -->
+            <div id="previewWeightCard" class="rounded-xl border border-[#334155] bg-[#0f172a] p-3.5 transition">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-slate-300">1. 매수 비중 원칙</span>
+                <span id="previewWeightStatus" class="rounded-md bg-slate-800 px-2 py-0.5 text-[11px] font-bold text-slate-400">입력 대기</span>
+              </div>
+              <p id="previewWeightReason" class="mt-1.5 text-xs leading-relaxed text-slate-400">매수금액을 입력하면 예수금 대비 비중을 자동 판정합니다.</p>
+            </div>
+
+            <!-- 시간 원칙 프리뷰 카드 -->
+            <div id="previewTimeCard" class="rounded-xl border border-[#334155] bg-[#0f172a] p-3.5 transition">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-slate-300">2. 매매 시간 원칙</span>
+                <span id="previewTimeStatus" class="rounded-md bg-slate-800 px-2 py-0.5 text-[11px] font-bold text-slate-400">입력 대기</span>
+              </div>
+              <p id="previewTimeReason" class="mt-1.5 text-xs leading-relaxed text-slate-400">근무 형태와 매매 시간, 매매법을 기준으로 자동 판정합니다.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 내 매매원칙 요약 리마인더 -->
+        <div class="mt-4 rounded-xl border border-slate-700/60 bg-slate-900/60 p-3 text-[11px] leading-relaxed text-slate-400">
+          <p class="mb-1 font-semibold text-slate-300">📌 나의 핵심 원칙 리마인더</p>
+          <ul class="list-disc space-y-0.5 pl-4">
+            <li>기본 비중 최대 <strong class="text-slate-200">150%</strong> (불타기 초과 시 <strong class="text-amber-400">평단 손절 필수</strong>)</li>
+            <li>종베 기본 <strong class="text-slate-200">80%</strong> (익일 추매 시 150%까지 허용)</li>
+            <li>주간: 점심 <strong class="text-slate-200">눌림</strong> / 퇴근 후 <strong class="text-slate-200">종베</strong>만 허용</li>
+            <li>야간: <strong class="text-slate-200">08:00~11:00</strong>만 허용 (이후 매매 금지)</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. 원칙 준수 vs 위반 비교 & 매매법별 통계 ==================== -->
+    <section class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <!-- 원칙 준수 vs 위반 성과 비교 (좌측 5칸) -->
+      <div class="rounded-2xl border border-[#334155] bg-[#1e293b] p-5 shadow-lg lg:col-span-5">
+        <div class="mb-4 flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-bold text-white">원칙 준수 vs 위반 성과 비교</h2>
+            <p class="text-xs text-slate-400">원칙을 지켰을 때와 어겼을 때의 계좌 결과 차이</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <!-- 원칙 완벽 준수 -->
+          <div class="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-4">
+            <div class="flex items-center justify-between">
+              <span class="rounded-md bg-emerald-500/20 px-2 py-0.5 text-[11px] font-bold text-emerald-400">PASS 완벽 준수</span>
+              <span id="compPassCount" class="text-xs font-medium text-slate-400">0건</span>
+            </div>
+            <div class="mt-3 space-y-2">
+              <div>
+                <div class="text-[11px] text-slate-400">누적 손익</div>
+                <div id="compPassPnl" class="text-lg font-bold text-white">0원</div>
+              </div>
+              <div class="flex items-center justify-between border-t border-emerald-500/15 pt-2 text-xs">
+                <span class="text-slate-400">승률</span>
+                <span id="compPassWinRate" class="font-bold text-emerald-400">0.0%</span>
+              </div>
+              <div class="flex items-center justify-between text-xs">
+                <span class="text-slate-400">평균 수익률</span>
+                <span id="compPassAvgRet" class="font-semibold text-slate-200">0.00%</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 원칙 위반 -->
+          <div class="rounded-xl border border-amber-500/30 bg-amber-500/5 p-4">
+            <div class="flex items-center justify-between">
+              <span class="rounded-md bg-amber-500/20 px-2 py-0.5 text-[11px] font-bold text-amber-400">FAIL 원칙 위반</span>
+              <span id="compFailCount" class="text-xs font-medium text-slate-400">0건</span>
+            </div>
+            <div class="mt-3 space-y-2">
+              <div>
+                <div class="text-[11px] text-slate-400">누적 손익</div>
+                <div id="compFailPnl" class="text-lg font-bold text-white">0원</div>
+              </div>
+              <div class="flex items-center justify-between border-t border-amber-500/15 pt-2 text-xs">
+                <span class="text-slate-400">승률</span>
+                <span id="compFailWinRate" class="font-bold text-amber-400">0.0%</span>
+              </div>
+              <div class="flex items-center justify-between text-xs">
+                <span class="text-slate-400">평균 수익률</span>
+                <span id="compFailAvgRet" class="font-semibold text-slate-200">0.00%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 인사이트 배너 -->
+        <div id="complianceInsight" class="mt-4 rounded-xl border border-[#334155] bg-[#0f172a] p-3 text-xs text-slate-300">
+          데이터가 쌓이면 원칙 준수 여부에 따른 수익 차이를 분석해 드립니다.
+        </div>
+      </div>
+
+      <!-- 매매법별 성과 차트 (우측 7칸) -->
+      <div class="rounded-2xl border border-[#334155] bg-[#1e293b] p-5 shadow-lg lg:col-span-7">
+        <div class="mb-3 flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-bold text-white">매매법별 누적 손익 &amp; 승률</h2>
+            <p class="text-xs text-slate-400">눌림 · 돌파 · 종베 · 기타 자동 통계 시각화</p>
+          </div>
+          <div class="flex items-center gap-3 text-[11px] text-slate-400">
+            <span class="flex items-center gap-1"><span class="h-2.5 w-2.5 rounded-sm bg-rose-500"></span>수익</span>
+            <span class="flex items-center gap-1"><span class="h-2.5 w-2.5 rounded-sm bg-blue-500"></span>손실</span>
+            <span class="flex items-center gap-1"><span class="h-2.5 w-2.5 rounded-full bg-emerald-400"></span>승률(%)</span>
+          </div>
+        </div>
+        <div class="relative h-56 w-full">
+          <canvas id="strategyChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 5. 매매법별 상세 통계 테이블 ==================== -->
+    <section class="rounded-2xl border border-[#334155] bg-[#1e293b] p-5 shadow-lg">
+      <div class="mb-4 flex items-center justify-between">
+        <h2 class="text-base font-bold text-white">매매법별 상세 통계 요약</h2>
+        <span class="text-xs text-slate-400">각 매매법의 기대값과 강점을 확인하세요</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-[640px] text-left text-sm">
+          <thead>
+            <tr class="border-b border-[#334155] text-xs font-semibold text-slate-400">
+              <th class="pb-3 pl-2">매매법</th>
+              <th class="pb-3 text-right">매매 횟수</th>
+              <th class="pb-3 text-right">승 / 패</th>
+              <th class="pb-3 text-right">승률 (%)</th>
+              <th class="pb-3 text-right">손익비 (R:R)</th>
+              <th class="pb-3 text-right">평균 수익률 (%)</th>
+              <th class="pb-3 pr-2 text-right">누적 손익 (원)</th>
+            </tr>
+          </thead>
+          <tbody id="strategyStatsBody" class="divide-y divide-[#334155]/60 text-sm">
+            <!-- JS 동적 렌더링 -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ==================== 6. 매매일지 기록 테이블 (필터 & 검색) ==================== -->
+    <section class="rounded-2xl border border-[#334155] bg-[#1e293b] p-5 shadow-lg">
+      <div class="mb-4 flex flex-col justify-between gap-3 md:flex-row md:items-center">
+        <div>
+          <h2 class="text-base font-bold text-white">매매일지 전체 기록</h2>
+          <p id="tradeListCount" class="text-xs text-slate-400">총 0건의 매매 기록</p>
+        </div>
+
+        <!-- 필터 & 검색 바 -->
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="filterStrategy" class="rounded-xl border border-[#334155] bg-[#0f172a] px-3 py-1.5 text-xs text-slate-200 outline-none focus:border-rose-500">
+            <option value="ALL">전체 매매법</option>
+            <option value="눌림">눌림</option>
+            <option value="돌파">돌파</option>
+            <option value="종베">종베</option>
+            <option value="기타">기타</option>
+          </select>
+
+          <select id="filterCompliance" class="rounded-xl border border-[#334155] bg-[#0f172a] px-3 py-1.5 text-xs text-slate-200 outline-none focus:border-rose-500">
+            <option value="ALL">전체 원칙 상태</option>
+            <option value="PASS">원칙 준수 (PASS)</option>
+            <option value="FAIL">원칙 위반 (FAIL)</option>
+          </select>
+
+          <div class="relative">
+            <input id="filterSearch" type="text" placeholder="종목명 또는 메모 검색..."
+              class="w-44 rounded-xl border border-[#334155] bg-[#0f172a] py-1.5 pl-8 pr-3 text-xs text-white placeholder-slate-500 outline-none focus:border-rose-500 sm:w-52" />
+            <svg class="absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" /></svg>
+          </div>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-[960px] text-left text-xs sm:text-sm">
+          <thead>
+            <tr class="border-b border-[#334155] text-xs font-semibold text-slate-400">
+              <th class="pb-3 pl-2">일시 / 근무</th>
+              <th class="pb-3">종목명</th>
+              <th class="pb-3">매매법</th>
+              <th class="pb-3 text-right">매수금액 (비중)</th>
+              <th class="pb-3 text-right">손익금 (수익률)</th>
+              <th class="pb-3">비중 원칙</th>
+              <th class="pb-3">시간 원칙</th>
+              <th class="pb-3">복기 메모</th>
+              <th class="pb-3 pr-2 text-center">삭제</th>
+            </tr>
+          </thead>
+          <tbody id="tradeTableBody" class="divide-y divide-[#334155]/60">
+            <!-- JS 동적 렌더링 -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== 모달 1: 매매 허용 시간 설정 ==================== -->
+  <div id="timeModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-md rounded-2xl border border-[#334155] bg-[#1e293b] p-6 shadow-2xl">
+      <div class="mb-4 flex items-center justify-between border-b border-[#334155] pb-3">
+        <h3 class="text-base font-bold text-white">매매 허용 시간 커스터마이징</h3>
+        <button id="btnCloseTimeModal" type="button" class="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-white">
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+
+      <div class="space-y-4">
+        <!-- 주간근무: 점심 눌림 -->
+        <div class="rounded-xl border border-[#334155] bg-[#0f172a] p-3.5">
+          <p class="mb-2 text-xs font-bold text-amber-400">☀️ 주간근무 - 점심시간 (눌림 매매만 허용)</p>
+          <div class="flex items-center gap-2">
+            <input id="cfgDayLunchStart" type="time" class="w-full rounded-lg border border-[#334155] bg-[#1e293b] px-2.5 py-1.5 text-sm text-white outline-none focus:border-rose-500" />
+            <span class="text-slate-400">~</span>
+            <input id="cfgDayLunchEnd" type="time" class="w-full rounded-lg border border-[#334155] bg-[#1e293b] px-2.5 py-1.5 text-sm text-white outline-none focus:border-rose-500" />
+          </div>
+        </div>
+
+        <!-- 주간근무: 퇴근 후 종베 -->
+        <div class="rounded-xl border border-[#334155] bg-[#0f172a] p-3.5">
+          <p class="mb-2 text-xs font-bold text-sky-400">☀️ 주간근무 - 퇴근 후 (종베 매매만 허용, NXT/시간외 반영 가능)</p>
+          <div class="flex items-center gap-2">
+            <input id="cfgDayCloseStart" type="time" class="w-full rounded-lg border border-[#334155] bg-[#1e293b] px-2.5 py-1.5 text-sm text-white outline-none focus:border-rose-500" />
+            <span class="text-slate-400">~</span>
+            <input id="cfgDayCloseEnd" type="time" class="w-full rounded-lg border border-[#334155] bg-[#1e293b] px-2.5 py-1.5 text-sm text-white outline-none focus:border-rose-500" />
+          </div>
+        </div>
+
+        <!-- 야간근무: 허용 시간 -->
+        <div class="rounded-xl border border-[#334155] bg-[#0f172a] p-3.5">
+          <p class="mb-2 text-xs font-bold text-indigo-400">🌙 야간근무 - 허용 시간 (이후 매매 금지)</p>
+          <div class="flex items-center gap-2">
+            <input id="cfgNightStart" type="time" class="w-full rounded-lg border border-[#334155] bg-[#1e293b] px-2.5 py-1.5 text-sm text-white outline-none focus:border-rose-500" />
+            <span class="text-slate-400">~</span>
+            <input id="cfgNightEnd" type="time" class="w-full rounded-lg border border-[#334155] bg-[#1e293b] px-2.5 py-1.5 text-sm text-white outline-none focus:border-rose-500" />
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-5 flex justify-end gap-2">
+        <button id="btnResetTimeDefault" type="button" class="rounded-xl border border-[#334155] px-4 py-2 text-xs font-medium text-slate-300 hover:bg-slate-800">기본값 복원</button>
+        <button id="btnSaveTimeModal" type="button" class="rounded-xl bg-rose-500 px-5 py-2 text-xs font-bold text-white hover:bg-rose-400">저장 및 적용</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 모달 2: 커스텀 확인 모달 (confirm 대체) ==================== -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-sm rounded-2xl border border-[#334155] bg-[#1e293b] p-6 shadow-2xl">
+      <h3 id="confirmTitle" class="text-base font-bold text-white">확인</h3>
+      <p id="confirmMessage" class="mt-2 text-sm text-slate-300">진행하시겠습니까?</p>
+      <div class="mt-5 flex justify-end gap-2">
+        <button id="btnConfirmCancel" type="button" class="rounded-xl border border-[#334155] px-4 py-2 text-xs font-medium text-slate-300 hover:bg-slate-800">취소</button>
+        <button id="btnConfirmOk" type="button" class="rounded-xl bg-rose-500 px-4 py-2 text-xs font-bold text-white hover:bg-rose-400">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 토스트 알림 컨테이너 (alert 대체) ==================== -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2"></div>
+
+  <!-- ==================== JavaScript 애플리케이션 로직 ==================== -->
+  <script>
+    (() => {
+      'use strict';
+
+      // -------------------- 상수 및 스토리지 키 --------------------
+      const STORAGE_TRADES_KEY = 'kr_trading_journal_trades_v1';
+      const STORAGE_SETTINGS_KEY = 'kr_trading_journal_settings_v1';
+
+      const DEFAULT_SETTINGS = {
+        deposit: 10000000,
+        shift: '주간근무',
+        dayLunchStart: '11:30',
+        dayLunchEnd: '13:30',
+        dayCloseStart: '15:00',
+        dayCloseEnd: '15:30',
+        nightStart: '08:00',
+        nightEnd: '11:00',
+      };
+
+      // 초기 접속 시 기능을 바로 체험할 수 있는 실제 같은 예시 데이터 5건
+      const SAMPLE_TRADES = [
+        {
+          id: 'sample-1',
+          date: getOffsetDate(-4),
+          time: '12:15',
+          shift: '주간근무',
+          stock: '한미반도체',
+          strategy: '눌림',
+          deposit: 10000000,
+          buyAmount: 12000000,
+          pnl: 360000,
+          isPyramiding: false,
+          stopLossSet: false,
+          isOvernightAdd: false,
+          memo: '점심시간 주도주 5일선 눌림 반등 깔끔하게 익절. 비중 120% 준수.',
+        },
+        {
+          id: 'sample-2',
+          date: getOffsetDate(-3),
+          time: '15:18',
+          shift: '주간근무',
+          stock: '알테오젠',
+          strategy: '종베',
+          deposit: 10360000,
+          buyAmount: 8000000,
+          pnl: 420000,
+          isPyramiding: false,
+          stopLossSet: false,
+          isOvernightAdd: false,
+          memo: '퇴근 후 종가베팅 비중 77%로 진입, 다음날 시초가 갭상승 분할 매도.',
+        },
+        {
+          id: 'sample-3',
+          date: getOffsetDate(-2),
+          time: '09:22',
+          shift: '야간근무',
+          stock: 'HD현대일렉트릭',
+          strategy: '돌파',
+          deposit: 10780000,
+          buyAmount: 14500000,
+          pnl: 580000,
+          isPyramiding: false,
+          stopLossSet: false,
+          isOvernightAdd: false,
+          memo: '야간근무 퇴근 후 09시 전고점 돌파 매매. 거래대금 폭발 확인 후 진입.',
+        },
+        {
+          id: 'sample-4',
+          date: getOffsetDate(-1),
+          time: '11:45',
+          shift: '야간근무',
+          stock: '에코프로비엠',
+          strategy: '돌파',
+          deposit: 11360000,
+          buyAmount: 10000000,
+          pnl: -310000,
+          isPyramiding: false,
+          stopLossSet: false,
+          isOvernightAdd: false,
+          memo: '11시 이후 매매 금지 원칙 어기고 뇌동매매 진입했다가 손절. 절대 금지!',
+        },
+        {
+          id: 'sample-5',
+          date: getOffsetDate(0),
+          time: '10:05',
+          shift: '야간근무',
+          stock: '리가켐바이오',
+          strategy: '눌림',
+          deposit: 11050000,
+          buyAmount: 18500000,
+          pnl: -480000,
+          isPyramiding: true,
+          stopLossSet: false,
+          isOvernightAdd: false,
+          memo: '불타기로 167% 진입했으나 평단 손절을 걸지 않아 급락에 큰 손실 발생.',
+        },
+      ];
+
+      // -------------------- 애플리케이션 상태 --------------------
+      let settings = loadSettings();
+      let trades = loadTrades();
+      let strategyChartInstance = null;
+      let confirmCallback = null;
+
+      // -------------------- 유틸리티 함수 --------------------
+      function getOffsetDate(daysOffset) {
+        const d = new Date();
+        d.setDate(d.getDate() + daysOffset);
+        const yyyy = d.getFullYear();
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        return `${yyyy}-${mm}-${dd}`;
+      }
+
+      function getCurrentTimeHHMM() {
+        const d = new Date();
+        return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+      }
+
+      function parseNumeric(val) {
+        if (typeof val === 'number') return val;
+        if (!val) return 0;
+        const cleaned = String(val).replace(/[^0-9.-]/g, '');
+        const num = Number(cleaned);
+        return Number.isFinite(num) ? num : 0;
+      }
+
+      function formatKRW(num, withSign = false) {
+        const n = Math.round(num || 0);
+        const absStr = Math.abs(n).toLocaleString('ko-KR');
+        if (n > 0) return `${withSign ? '+' : ''}${absStr}원`;
+        if (n < 0) return `-${absStr}원`;
+        return '0원';
+      }
+
+      function formatCommaInput(val, allowNegative = false) {
+        let str = String(val || '');
+        const isNeg = allowNegative && str.trim().startsWith('-');
+        const digits = str.replace(/[^0-9]/g, '');
+        if (!digits) return isNeg ? '-' : '';
+        const formatted = Number(digits).toLocaleString('ko-KR');
+        return isNeg ? `-${formatted}` : formatted;
+      }
+
+      function timeToMinutes(hhmm) {
+        if (!hhmm || !hhmm.includes(':')) return -1;
+        const [h, m] = hhmm.split(':').map(Number);
+        return h * 60 + m;
+      }
+
+      // 한국 증시 색상 클래스 (양수=빨강, 음수=파랑)
+      function getPnlColorClass(val) {
+        if (val > 0) return 'text-rose-400';
+        if (val < 0) return 'text-blue-400';
+        return 'text-slate-300';
+      }
+
+      // -------------------- 스토리지 로드/저장 --------------------
+      function loadSettings() {
+        try {
+          const raw = localStorage.getItem(STORAGE_SETTINGS_KEY);
+          if (!raw) return { ...DEFAULT_SETTINGS };
+          return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+        } catch (e) {
+          return { ...DEFAULT_SETTINGS };
+        }
+      }
+
+      function saveSettings() {
+        try {
+          localStorage.setItem(STORAGE_SETTINGS_KEY, JSON.stringify(settings));
+        } catch (e) {
+          showToast('설정 저장 중 오류가 발생했습니다.', 'error');
+        }
+      }
+
+      function loadTrades() {
+        try {
+          const raw = localStorage.getItem(STORAGE_TRADES_KEY);
+          if (raw === null) {
+            // 최초 접속 시 예시 데이터 저장
+            localStorage.setItem(STORAGE_TRADES_KEY, JSON.stringify(SAMPLE_TRADES));
+            return [...SAMPLE_TRADES];
+          }
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function saveTrades() {
+        try {
+          localStorage.setItem(STORAGE_TRADES_KEY, JSON.stringify(trades));
+        } catch (e) {
+          showToast('매매 기록 저장 중 오류가 발생했습니다.', 'error');
+        }
+      }
+
+      // ==================== 핵심: 매매원칙 자동 판정 엔진 ====================
+      /**
+       * 매매 데이터를 받아 비중 원칙과 시간 원칙의 준수(PASS)/위반(FAIL) 및 사유를 판정합니다.
+       */
+      function evaluateTradeRules(trade, cfg = settings) {
+        const deposit = parseNumeric(trade.deposit);
+        const buyAmount = parseNumeric(trade.buyAmount);
+        const weightPct = deposit > 0 ? (buyAmount / deposit) * 100 : 0;
+
+        // 1. 비중 원칙 판정
+        let weightPass = true;
+        let weightReason = '';
+
+        if (deposit <= 0 || buyAmount <= 0) {
+          weightPass = false;
+          weightReason = '예수금과 매수금액을 올바르게 입력해주세요.';
+        } else if (trade.isPyramiding) {
+          // 불타기: 150% 초과 허용, 단 평단 손절 설정 완료 필수
+          if (trade.stopLossSet) {
+            weightPass = true;
+            weightReason = `불타기 비중 ${weightPct.toFixed(1)}% (평단 손절 설정 완료)`;
+          } else {
+            weightPass = false;
+            weightReason = '불타기 시 평단 손절 미설정';
+          }
+        } else if (trade.strategy === '종베') {
+          // 종베: 기본 80% 이하, 익일 추매 체크 시 150% 이하
+          const limit = trade.isOvernightAdd ? 150 : 80;
+          if (weightPct <= limit + 0.001) {
+            weightPass = true;
+            weightReason = trade.isOvernightAdd
+              ? `종베 익일 추매 비중 ${weightPct.toFixed(1)}% (한도 150% 이내)`
+              : `종베 기본 비중 ${weightPct.toFixed(1)}% (한도 80% 이내)`;
+          } else {
+            weightPass = false;
+            weightReason = trade.isOvernightAdd
+              ? `종베 추매 비중 150% 초과 (${weightPct.toFixed(1)}%)`
+              : `종베 기본 비중 80% 초과 (${weightPct.toFixed(1)}%)`;
+          }
+        } else {
+          // 일반 매매 (눌림, 돌파, 기타): 150% 이하
+          if (weightPct <= 150.001) {
+            weightPass = true;
+            weightReason = `예수금 대비 ${weightPct.toFixed(1)}% (한도 150% 이내)`;
+          } else {
+            weightPass = false;
+            weightReason = `예수금 대비 150% 초과 (${weightPct.toFixed(1)}%)`;
+          }
+        }
+
+        // 2. 시간 원칙 판정
+        let timePass = true;
+        let timeReason = '';
+        const tMin = timeToMinutes(trade.time);
+
+        if (tMin < 0) {
+          timePass = false;
+          timeReason = '매매 시간을 입력해주세요.';
+        } else if (trade.shift === '주간근무') {
+          const lunchS = timeToMinutes(cfg.dayLunchStart);
+          const lunchE = timeToMinutes(cfg.dayLunchEnd);
+          const closeS = timeToMinutes(cfg.dayCloseStart);
+          const closeE = timeToMinutes(cfg.dayCloseEnd);
+
+          const inLunch = tMin >= lunchS && tMin <= lunchE;
+          const inClose = tMin >= closeS && tMin <= closeE;
+
+          if (inLunch && trade.strategy === '눌림') {
+            timePass = true;
+            timeReason = `주간 점심시간(${cfg.dayLunchStart}~${cfg.dayLunchEnd}) 눌림 매매 준수`;
+          } else if (inClose && trade.strategy === '종베') {
+            timePass = true;
+            timeReason = `주간 퇴근 후(${cfg.dayCloseStart}~${cfg.dayCloseEnd}) 종베 매매 준수`;
+          } else if (inLunch && trade.strategy !== '눌림') {
+            timePass = false;
+            timeReason = `주간근무 점심시간은 눌림 매매만 허용 (${trade.strategy} 위반)`;
+          } else if (inClose && trade.strategy !== '종베') {
+            timePass = false;
+            timeReason = `주간근무 퇴근 후는 종베 매매만 허용 (${trade.strategy} 위반)`;
+          } else {
+            timePass = false;
+            timeReason = `주간근무 중 허용 시간 외 매매 (${trade.time})`;
+          }
+        } else {
+          // 야간근무
+          const nightS = timeToMinutes(cfg.nightStart);
+          const nightE = timeToMinutes(cfg.nightEnd);
+
+          if (tMin >= nightS && tMin <= nightE) {
+            timePass = true;
+            timeReason = `야간근무 허용 시간(${cfg.nightStart}~${cfg.nightEnd}) 내 매매 준수`;
+          } else if (tMin > nightE) {
+            timePass = false;
+            timeReason = `야간근무 ${cfg.nightEnd} 이후 매매 금지 위반`;
+          } else {
+            timePass = false;
+            timeReason = `야간근무 ${cfg.nightStart} 이전 매매 금지 위반`;
+          }
+        }
+
+        return {
+          weightPct,
+          weightPass,
+          weightReason,
+          timePass,
+          timeReason,
+          allPass: weightPass && timePass,
+        };
+      }
+
+      // -------------------- 토스트 & 커스텀 확인 모달 --------------------
+      function showToast(message, type = 'success') {
+        const container = document.getElementById('toastContainer');
+        const toast = document.createElement('div');
+        const colorClasses =
+          type === 'error'
+            ? 'border-rose-500/50 bg-rose-950/90 text-rose-200'
+            : type === 'warning'
+            ? 'border-amber-500/50 bg-amber-950/90 text-amber-200'
+            : 'border-emerald-500/50 bg-emerald-950/90 text-emerald-200';
+
+        toast.className = `flex items-center gap-2 rounded-xl border px-4 py-3 text-xs font-semibold shadow-xl backdrop-blur-md transition-all duration-300 translate-y-2 opacity-0 ${colorClasses}`;
+        toast.textContent = message;
+        container.appendChild(toast);
+
+        requestAnimationFrame(() => {
+          toast.classList.remove('translate-y-2', 'opacity-0');
+        });
+
+        setTimeout(() => {
+          toast.classList.add('translate-y-2', 'opacity-0');
+          setTimeout(() => toast.remove(), 300);
+        }, 2800);
+      }
+
+      function openConfirmModal(title, message, onConfirm) {
+        document.getElementById('confirmTitle').textContent = title;
+        document.getElementById('confirmMessage').textContent = message;
+        confirmCallback = onConfirm;
+        const modal = document.getElementById('confirmModal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeConfirmModal() {
+        const modal = document.getElementById('confirmModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        confirmCallback = null;
+      }
+
+      // -------------------- UI 렌더링: 상단 설정 바 --------------------
+      function renderGlobalSettings() {
+        document.getElementById('globalDeposit').value = formatCommaInput(settings.deposit);
+        document.getElementById('tradeDeposit').value = formatCommaInput(settings.deposit);
+        document.getElementById('tradeShift').value = settings.shift;
+
+        const btnDay = document.getElementById('btnShiftDay');
+        const btnNight = document.getElementById('btnShiftNight');
+
+        if (settings.shift === '주간근무') {
+          btnDay.className = 'rounded-lg bg-amber-500/20 px-3.5 py-1.5 text-xs font-bold text-amber-300 shadow-sm transition';
+          btnNight.className = 'rounded-lg px-3.5 py-1.5 text-xs font-medium text-slate-400 hover:text-slate-200 transition';
+        } else {
+          btnNight.className = 'rounded-lg bg-indigo-500/25 px-3.5 py-1.5 text-xs font-bold text-indigo-300 shadow-sm transition';
+          btnDay.className = 'rounded-lg px-3.5 py-1.5 text-xs font-medium text-slate-400 hover:text-slate-200 transition';
+        }
+
+        document.getElementById('activeRuleSummary').textContent =
+          `주간: 점심(${settings.dayLunchStart}~${settings.dayLunchEnd}) 눌림 / 종베(${settings.dayCloseStart}~${settings.dayCloseEnd}) · 야간: ${settings.nightStart}~${settings.nightEnd}`;
+      }
+
+      // -------------------- UI 렌더링: 실시간 원칙 프리뷰 --------------------
+      function updateLivePreview() {
+        const deposit = parseNumeric(document.getElementById('tradeDeposit').value);
+        const buyAmount = parseNumeric(document.getElementById('tradeBuyAmount').value);
+        const pnl = parseNumeric(document.getElementById('tradePnl').value);
+        const strategy = document.getElementById('tradeStrategy').value;
+        const shift = document.getElementById('tradeShift').value;
+        const time = document.getElementById('tradeTime').value;
+        const isPyramiding = document.getElementById('chkPyramiding').checked;
+        const stopLossSet = document.getElementById('chkStopLossSet').checked;
+        const isOvernightAdd = document.getElementById('chkOvernightAdd').checked;
+
+        // 조건부 체크박스 표시 여부 제어
+        document.getElementById('wrapStopLoss').classList.toggle('hidden', !isPyramiding);
+        document.getElementById('wrapOvernightAdd').classList.toggle('hidden', strategy !== '종베');
+
+        // 실시간 비중 및 수익률 표시
+        const weightPct = deposit > 0 ? (buyAmount / deposit) * 100 : 0;
+        const returnPct = buyAmount > 0 ? (pnl / buyAmount) * 100 : 0;
+
+        const weightBadge = document.getElementById('liveWeightBadge');
+        weightBadge.textContent = `비중 ${weightPct.toFixed(1)}%`;
+
+        const returnBadge = document.getElementById('liveReturnBadge');
+        returnBadge.textContent = `${returnPct > 0 ? '+' : ''}${returnPct.toFixed(2)}%`;
+        returnBadge.className = `font-semibold ${getPnlColorClass(pnl)}`;
+
+        // 원칙 판정 실행
+        const result = evaluateTradeRules({
+          deposit,
+          buyAmount,
+          strategy,
+          shift,
+          time,
+          isPyramiding,
+          stopLossSet,
+          isOvernightAdd,
+        });
+
+        const hasMoneyInput = deposit > 0 && buyAmount > 0;
+
+        // 비중 카드 업데이트
+        const wCard = document.getElementById('previewWeightCard');
+        const wStatus = document.getElementById('previewWeightStatus');
+        const wReason = document.getElementById('previewWeightReason');
+
+        if (!hasMoneyInput) {
+          wCard.className = 'rounded-xl border border-[#334155] bg-[#0f172a] p-3.5 transition';
+          wStatus.className = 'rounded-md bg-slate-800 px-2 py-0.5 text-[11px] font-bold text-slate-400';
+          wStatus.textContent = '입력 대기';
+          wReason.textContent = '매수금액을 입력하면 예수금 대비 비중을 자동 판정합니다.';
+        } else if (result.weightPass) {
+          wCard.className = 'rounded-xl border border-emerald-500/40 bg-emerald-500/5 p-3.5 transition';
+          wStatus.className = 'rounded-md bg-emerald-500/20 px-2 py-0.5 text-[11px] font-bold text-emerald-400';
+          wStatus.textContent = 'PASS 준수';
+          wReason.textContent = result.weightReason;
+        } else {
+          wCard.className = 'rounded-xl border border-amber-500/50 bg-amber-500/10 p-3.5 transition';
+          wStatus.className = 'rounded-md bg-amber-500/20 px-2 py-0.5 text-[11px] font-bold text-amber-400';
+          wStatus.textContent = 'FAIL 위반';
+          wReason.textContent = result.weightReason;
+        }
+
+        // 시간 카드 업데이트
+        const tCard = document.getElementById('previewTimeCard');
+        const tStatus = document.getElementById('previewTimeStatus');
+        const tReason = document.getElementById('previewTimeReason');
+
+        if (!time) {
+          tCard.className = 'rounded-xl border border-[#334155] bg-[#0f172a] p-3.5 transition';
+          tStatus.className = 'rounded-md bg-slate-800 px-2 py-0.5 text-[11px] font-bold text-slate-400';
+          tStatus.textContent = '입력 대기';
+          tReason.textContent = '매매 시간을 입력하면 근무 형태별 허용 시간을 판정합니다.';
+        } else if (result.timePass) {
+          tCard.className = 'rounded-xl border border-emerald-500/40 bg-emerald-500/5 p-3.5 transition';
+          tStatus.className = 'rounded-md bg-emerald-500/20 px-2 py-0.5 text-[11px] font-bold text-emerald-400';
+          tStatus.textContent = 'PASS 준수';
+          tReason.textContent = result.timeReason;
+        } else {
+          tCard.className = 'rounded-xl border border-rose-500/50 bg-rose-500/10 p-3.5 transition';
+          tStatus.className = 'rounded-md bg-rose-500/20 px-2 py-0.5 text-[11px] font-bold text-rose-400';
+          tStatus.textContent = 'FAIL 위반';
+          tReason.textContent = result.timeReason;
+        }
+
+        // 종합 배지
+        const overallBadge = document.getElementById('previewOverallBadge');
+        if (!hasMoneyInput || !time) {
+          overallBadge.className = 'rounded-full bg-slate-800 px-2.5 py-0.5 text-[11px] font-bold text-slate-400';
+          overallBadge.textContent = '입력 대기';
+        } else if (result.allPass) {
+          overallBadge.className = 'rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-bold text-emerald-400';
+          overallBadge.textContent = '✓ 원칙 완벽 준수';
+        } else {
+          overallBadge.className = 'rounded-full bg-rose-500/20 px-2.5 py-0.5 text-[11px] font-bold text-rose-400';
+          overallBadge.textContent = '⚠ 원칙 위반 감지';
+        }
+      }
+
+      // -------------------- UI 렌더링: 대시보드 KPI & 통계 & 차트 --------------------
+      function renderDashboard() {
+        const evaluatedList = trades.map((t) => ({
+          ...t,
+          returnPct: t.buyAmount > 0 ? (t.pnl / t.buyAmount) * 100 : 0,
+          eval: evaluateTradeRules(t, settings),
+        }));
+
+        const total = evaluatedList.length;
+        const totalPnl = evaluatedList.reduce((acc, t) => acc + t.pnl, 0);
+        const avgReturn = total > 0 ? evaluatedList.reduce((acc, t) => acc + t.returnPct, 0) / total : 0;
+
+        const wins = evaluatedList.filter((t) => t.pnl > 0);
+        const losses = evaluatedList.filter((t) => t.pnl < 0);
+        const winRate = total > 0 ? (wins.length / total) * 100 : 0;
+
+        const avgWinPnl = wins.length > 0 ? wins.reduce((a, b) => a + b.pnl, 0) / wins.length : 0;
+        const avgLossPnl = losses.length > 0 ? Math.abs(losses.reduce((a, b) => a + b.pnl, 0) / losses.length) : 0;
+        const rrRatio = avgLossPnl > 0 ? avgWinPnl / avgLossPnl : wins.length > 0 ? 99.99 : 0;
+
+        const passList = evaluatedList.filter((t) => t.eval.allPass);
+        const failList = evaluatedList.filter((t) => !t.eval.allPass);
+        const complianceRate = total > 0 ? (passList.length / total) * 100 : 0;
+
+        // 1) KPI 카드 반영
+        const kpiPnlEl = document.getElementById('kpiTotalPnl');
+        kpiPnlEl.textContent = formatKRW(totalPnl, true);
+        kpiPnlEl.className = `mt-2 text-2xl font-bold tracking-tight ${getPnlColorClass(totalPnl)}`;
+
+        const kpiAvgRetEl = document.getElementById('kpiAvgReturn');
+        kpiAvgRetEl.textContent = `${avgReturn > 0 ? '+' : ''}${avgReturn.toFixed(2)}%`;
+        kpiAvgRetEl.className = `font-semibold ${getPnlColorClass(avgReturn)}`;
+
+        document.getElementById('kpiTotalTrades').textContent = `${total}전 ${wins.length}승 ${losses.length}패`;
+        document.getElementById('kpiWinRate').textContent = `${winRate.toFixed(1)}%`;
+        document.getElementById('kpiWinRateBar').style.width = `${Math.min(100, winRate)}%`;
+
+        document.getElementById('kpiProfitFactor').textContent = avgLossPnl === 0 && wins.length > 0 ? '∞' : rrRatio.toFixed(2);
+        document.getElementById('kpiAvgWinLoss').textContent = `평균익절 ${formatKRW(avgWinPnl)} / 손절 -${formatKRW(avgLossPnl)}`;
+
+        document.getElementById('kpiRuleCount').textContent = `${passList.length} / ${total}건`;
+        document.getElementById('kpiComplianceRate').textContent = `${complianceRate.toFixed(1)}%`;
+        document.getElementById('kpiComplianceBar').style.width = `${Math.min(100, complianceRate)}%`;
+
+        // 2) 원칙 준수 vs 위반 비교 카드
+        const passPnl = passList.reduce((a, b) => a + b.pnl, 0);
+        const passWinRate = passList.length > 0 ? (passList.filter((t) => t.pnl > 0).length / passList.length) * 100 : 0;
+        const passAvgRet = passList.length > 0 ? passList.reduce((a, b) => a + b.returnPct, 0) / passList.length : 0;
+
+        const failPnl = failList.reduce((a, b) => a + b.pnl, 0);
+        const failWinRate = failList.length > 0 ? (failList.filter((t) => t.pnl > 0).length / failList.length) * 100 : 0;
+        const failAvgRet = failList.length > 0 ? failList.reduce((a, b) => a + b.returnPct, 0) / failList.length : 0;
+
+        document.getElementById('compPassCount').textContent = `${passList.length}건`;
+        const elPassPnl = document.getElementById('compPassPnl');
+        elPassPnl.textContent = formatKRW(passPnl, true);
+        elPassPnl.className = `text-lg font-bold ${getPnlColorClass(passPnl)}`;
+        document.getElementById('compPassWinRate').textContent = `${passWinRate.toFixed(1)}%`;
+        document.getElementById('compPassAvgRet').textContent = `${passAvgRet > 0 ? '+' : ''}${passAvgRet.toFixed(2)}%`;
+
+        document.getElementById('compFailCount').textContent = `${failList.length}건`;
+        const elFailPnl = document.getElementById('compFailPnl');
+        elFailPnl.textContent = formatKRW(failPnl, true);
+        elFailPnl.className = `text-lg font-bold ${getPnlColorClass(failPnl)}`;
+        document.getElementById('compFailWinRate').textContent = `${failWinRate.toFixed(1)}%`;
+        document.getElementById('compFailAvgRet').textContent = `${failAvgRet > 0 ? '+' : ''}${failAvgRet.toFixed(2)}%`;
+
+        const insightEl = document.getElementById('complianceInsight');
+        if (total === 0) {
+          insightEl.innerHTML = '매매 기록을 추가하면 원칙 준수 여부에 따른 수익 차이를 분석해 드립니다.';
+        } else if (failList.length === 0) {
+          insightEl.innerHTML = '🔥 <strong class="text-emerald-400">완벽한 매매 습관!</strong> 기록된 모든 매매에서 비중과 시간 원칙을 100% 지키셨습니다.';
+        } else if (passPnl > failPnl) {
+          const diff = passPnl - failPnl;
+          insightEl.innerHTML = `💡 원칙을 지켰을 때 위반했을 때보다 <strong class="text-rose-400">${formatKRW(diff, true)}</strong> 더 높은 성과를 기록 중입니다. 위반 매매만 줄여도 계좌가 우상향합니다.`;
+        } else {
+          insightEl.innerHTML = `⚠️ 원칙 위반 매매가 ${failList.length}건 있습니다. 운으로 수익이 났더라도 원칙 위반은 장기적으로 큰 손실의 원인이 됩니다.`;
+        }
+
+        // 3) 매매법별 상세 통계 계산 및 테이블 렌더링
+        const strategies = ['눌림', '돌파', '종베', '기타'];
+        const strategyStats = strategies.map((name) => {
+          const list = evaluatedList.filter((t) => t.strategy === name);
+          const cnt = list.length;
+          const wList = list.filter((t) => t.pnl > 0);
+          const lList = list.filter((t) => t.pnl < 0);
+          const wr = cnt > 0 ? (wList.length / cnt) * 100 : 0;
+          const avgW = wList.length > 0 ? wList.reduce((a, b) => a + b.pnl, 0) / wList.length : 0;
+          const avgL = lList.length > 0 ? Math.abs(lList.reduce((a, b) => a + b.pnl, 0) / lList.length) : 0;
+          const rr = avgL > 0 ? (avgW / avgL).toFixed(2) : wList.length > 0 ? '∞' : '0.00';
+          const avgR = cnt > 0 ? list.reduce((a, b) => a + b.returnPct, 0) / cnt : 0;
+          const sumPnl = list.reduce((a, b) => a + b.pnl, 0);
+          return { name, cnt, winCnt: wList.length, lossCnt: lList.length, wr, rr, avgR, sumPnl };
+        });
+
+        const statsBody = document.getElementById('strategyStatsBody');
+        statsBody.innerHTML = strategyStats
+          .map((s) => {
+            const badgeColor =
+              s.name === '눌림'
+                ? 'bg-rose-500/15 text-rose-300 border-rose-500/30'
+                : s.name === '돌파'
+                ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                : s.name === '종베'
+                ? 'bg-sky-500/15 text-sky-300 border-sky-500/30'
+                : 'bg-slate-700/50 text-slate-300 border-slate-600';
+            return `
+              <tr class="transition hover:bg-slate-800/40">
+                <td class="py-3 pl-2">
+                  <span class="inline-flex rounded-lg border px-2.5 py-0.5 text-xs font-bold ${badgeColor}">${s.name}</span>
+                </td>
+                <td class="py-3 text-right font-medium text-slate-200">${s.cnt}회</td>
+                <td class="py-3 text-right text-slate-400"><span class="text-rose-400">${s.winCnt}승</span> / <span class="text-blue-400">${s.lossCnt}패</span></td>
+                <td class="py-3 text-right font-semibold text-white">${s.wr.toFixed(1)}%</td>
+                <td class="py-3 text-right font-semibold text-slate-200">${s.rr}</td>
+                <td class="py-3 text-right font-semibold ${getPnlColorClass(s.avgR)}">${s.avgR > 0 ? '+' : ''}${s.avgR.toFixed(2)}%</td>
+                <td class="py-3 pr-2 text-right font-bold ${getPnlColorClass(s.sumPnl)}">${formatKRW(s.sumPnl, true)}</td>
+              </tr>
+            `;
+          })
+          .join('');
+
+        // 4) Chart.js 매매법별 차트 업데이트
+        renderStrategyChart(strategyStats);
+      }
+
+      function renderStrategyChart(stats) {
+        const ctx = document.getElementById('strategyChart').getContext('2d');
+        const labels = stats.map((s) => s.name);
+        const pnlData = stats.map((s) => s.sumPnl);
+        const winRateData = stats.map((s) => Number(s.wr.toFixed(1)));
+        const barColors = pnlData.map((val) => (val >= 0 ? 'rgba(244, 63, 94, 0.85)' : 'rgba(59, 130, 246, 0.85)'));
+
+        if (strategyChartInstance) {
+          strategyChartInstance.destroy();
+        }
+
+        strategyChartInstance = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels,
+            datasets: [
+              {
+                label: '누적 손익 (원)',
+                data: pnlData,
+                backgroundColor: barColors,
+                borderRadius: 8,
+                barPercentage: 0.5,
+                yAxisID: 'y',
+                order: 2,
+              },
+              {
+                label: '승률 (%)',
+                data: winRateData,
+                type: 'line',
+                borderColor: '#10b981',
+                backgroundColor: '#10b981',
+                borderWidth: 2.5,
+                pointRadius: 5,
+                pointHoverRadius: 7,
+                tension: 0.3,
+                yAxisID: 'y1',
+                order: 1,
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                backgroundColor: '#0f172a',
+                borderColor: '#334155',
+                borderWidth: 1,
+                padding: 10,
+                titleColor: '#f8fafc',
+                bodyColor: '#cbd5e1',
+                callbacks: {
+                  label: (ctx) => {
+                    if (ctx.dataset.yAxisID === 'y') {
+                      return ` 누적 손익: ${formatKRW(ctx.parsed.y, true)}`;
+                    }
+                    return ` 승률: ${ctx.parsed.y}%`;
+                  },
+                },
+              },
+            },
+            scales: {
+              x: {
+                grid: { display: false },
+                ticks: { color: '#cbd5e1', font: { weight: '600' } },
+              },
+              y: {
+                position: 'left',
+                grid: { color: 'rgba(51, 65, 85, 0.45)' },
+                ticks: {
+                  color: '#94a3b8',
+                  callback: (v) => (v === 0 ? '0' : `${(v / 10000).toLocaleString()}만`),
+                },
+              },
+              y1: {
+                position: 'right',
+                min: 0,
+                max: 100,
+                grid: { drawOnChartArea: false },
+                ticks: {
+                  color: '#10b981',
+                  callback: (v) => `${v}%`,
+                },
+              },
+            },
+          },
+        });
+      }
+
+      // -------------------- UI 렌더링: 매매일지 기록 테이블 --------------------
+      function renderTradeTable() {
+        const filterStrategy = document.getElementById('filterStrategy').value;
+        const filterCompliance = document.getElementById('filterCompliance').value;
+        const searchKeyword = document.getElementById('filterSearch').value.trim().toLowerCase();
+
+        // 최신 날짜/시간 순 정렬
+        const sorted = [...trades].sort((a, b) => {
+          const dtA = `${a.date} ${a.time}`;
+          const dtB = `${b.date} ${b.time}`;
+          return dtB.localeCompare(dtA);
+        });
+
+        const filtered = sorted
+          .map((t) => ({ ...t, eval: evaluateTradeRules(t, settings) }))
+          .filter((t) => {
+            if (filterStrategy !== 'ALL' && t.strategy !== filterStrategy) return false;
+            if (filterCompliance === 'PASS' && !t.eval.allPass) return false;
+            if (filterCompliance === 'FAIL' && t.eval.allPass) return false;
+            if (searchKeyword) {
+              const target = `${t.stock} ${t.memo || ''}`.toLowerCase();
+              if (!target.includes(searchKeyword)) return false;
+            }
+            return true;
+          });
+
+        document.getElementById('tradeListCount').textContent = `총 ${filtered.length}건의 매매 기록 (전체 ${trades.length}건)`;
+
+        const tbody = document.getElementById('tradeTableBody');
+        if (filtered.length === 0) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="9" class="py-12 text-center text-sm text-slate-500">
+                조건에 맞는 매매 기록이 없습니다. 상단 입력 폼에서 첫 매매일지를 작성해 보세요.
+              </td>
+            </tr>
+          `;
+          return;
+        }
+
+        tbody.innerHTML = filtered
+          .map((t) => {
+            const retPct = t.buyAmount > 0 ? (t.pnl / t.buyAmount) * 100 : 0;
+            const stratColor =
+              t.strategy === '눌림'
+                ? 'bg-rose-500/15 text-rose-300 border-rose-500/30'
+                : t.strategy === '돌파'
+                ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                : t.strategy === '종베'
+                ? 'bg-sky-500/15 text-sky-300 border-sky-500/30'
+                : 'bg-slate-700/50 text-slate-300 border-slate-600';
+
+            const extraTags = [];
+            if (t.isPyramiding) extraTags.push(`<span class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[10px] text-rose-300">불타기</span>`);
+            if (t.isOvernightAdd && t.strategy === '종베') extraTags.push(`<span class="rounded bg-sky-500/20 px-1.5 py-0.5 text-[10px] text-sky-300">익일추매</span>`);
+
+            const weightBadge = t.eval.weightPass
+              ? `<span class="inline-flex items-center rounded-md bg-emerald-500/15 px-2 py-0.5 text-[11px] font-bold text-emerald-400">PASS</span>`
+              : `<span class="inline-flex items-center rounded-md bg-amber-500/20 px-2 py-0.5 text-[11px] font-bold text-amber-400">FAIL</span>
+                 <div class="mt-1 text-[11px] leading-tight text-amber-300/90">${escapeHtml(t.eval.weightReason)}</div>`;
+
+            const timeBadge = t.eval.timePass
+              ? `<span class="inline-flex items-center rounded-md bg-emerald-500/15 px-2 py-0.5 text-[11px] font-bold text-emerald-400">PASS</span>`
+              : `<span class="inline-flex items-center rounded-md bg-rose-500/20 px-2 py-0.5 text-[11px] font-bold text-rose-400">FAIL</span>
+                 <div class="mt-1 text-[11px] leading-tight text-rose-300/90">${escapeHtml(t.eval.timeReason)}</div>`;
+
+            return `
+              <tr class="align-top transition hover:bg-slate-800/40">
+                <td class="py-3.5 pl-2 whitespace-nowrap">
+                  <div class="font-medium text-slate-200">${escapeHtml(t.date)} <span class="text-slate-400">${escapeHtml(t.time)}</span></div>
+                  <div class="mt-0.5 text-[11px] ${t.shift === '주간근무' ? 'text-amber-400/90' : 'text-indigo-400/90'}">
+                    ${t.shift === '주간근무' ? '☀️ 주간근무' : '🌙 야간근무'}
+                  </div>
+                </td>
+                <td class="py-3.5">
+                  <div class="font-bold text-white">${escapeHtml(t.stock)}</div>
+                  ${extraTags.length ? `<div class="mt-1 flex flex-wrap gap-1">${extraTags.join('')}</div>` : ''}
+                </td>
+                <td class="py-3.5 whitespace-nowrap">
+                  <span class="inline-flex rounded-lg border px-2 py-0.5 text-xs font-bold ${stratColor}">${escapeHtml(t.strategy)}</span>
+                </td>
+                <td class="py-3.5 text-right whitespace-nowrap">
+                  <div class="font-semibold text-slate-200">${formatKRW(t.buyAmount)}</div>
+                  <div class="mt-0.5 text-[11px] text-slate-400">예수금 대비 ${t.eval.weightPct.toFixed(1)}%</div>
+                </td>
+                <td class="py-3.5 text-right whitespace-nowrap">
+                  <div class="font-bold ${getPnlColorClass(t.pnl)}">${formatKRW(t.pnl, true)}</div>
+                  <div class="mt-0.5 text-[11px] font-semibold ${getPnlColorClass(retPct)}">${retPct > 0 ? '+' : ''}${retPct.toFixed(2)}%</div>
+                </td>
+                <td class="py-3.5 max-w-[160px]">${weightBadge}</td>
+                <td class="py-3.5 max-w-[170px]">${timeBadge}</td>
+                <td class="py-3.5 max-w-[220px] text-xs leading-relaxed text-slate-300">
+                  ${t.memo ? escapeHtml(t.memo) : '<span class="text-slate-600">-</span>'}
+                </td>
+                <td class="py-3.5 pr-2 text-center">
+                  <button type="button" data-delete-id="${t.id}" class="btn-delete-trade rounded-lg p-1.5 text-slate-500 transition hover:bg-rose-500/15 hover:text-rose-400" title="기록 삭제">
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                  </button>
+                </td>
+              </tr>
+            `;
+          })
+          .join('');
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function renderAll() {
+        renderGlobalSettings();
+        renderDashboard();
+        renderTradeTable();
+        updateLivePreview();
+      }
+
+      // -------------------- 이벤트 바인딩 --------------------
+      function bindEvents() {
+        // 1. 상단 당일 예수금 입력 (천 단위 콤마 + 자동 저장)
+        const globalDepositEl = document.getElementById('globalDeposit');
+        globalDepositEl.addEventListener('input', (e) => {
+          const formatted = formatCommaInput(e.target.value, false);
+          e.target.value = formatted;
+          settings.deposit = parseNumeric(formatted);
+          saveSettings();
+          document.getElementById('tradeDeposit').value = formatted;
+          updateLivePreview();
+        });
+
+        // 2. 상단 근무 형태 토글
+        [document.getElementById('btnShiftDay'), document.getElementById('btnShiftNight')].forEach((btn) => {
+          btn.addEventListener('click', () => {
+            settings.shift = btn.dataset.shift;
+            saveSettings();
+            renderGlobalSettings();
+            updateLivePreview();
+          });
+        });
+
+        // 3. 시간 설정 모달 열기/닫기/저장
+        const timeModal = document.getElementById('timeModal');
+        document.getElementById('btnOpenTimeModal').addEventListener('click', () => {
+          document.getElementById('cfgDayLunchStart').value = settings.dayLunchStart;
+          document.getElementById('cfgDayLunchEnd').value = settings.dayLunchEnd;
+          document.getElementById('cfgDayCloseStart').value = settings.dayCloseStart;
+          document.getElementById('cfgDayCloseEnd').value = settings.dayCloseEnd;
+          document.getElementById('cfgNightStart').value = settings.nightStart;
+          document.getElementById('cfgNightEnd').value = settings.nightEnd;
+          timeModal.classList.remove('hidden');
+          timeModal.classList.add('flex');
+        });
+
+        document.getElementById('btnCloseTimeModal').addEventListener('click', () => {
+          timeModal.classList.add('hidden');
+          timeModal.classList.remove('flex');
+        });
+
+        document.getElementById('btnResetTimeDefault').addEventListener('click', () => {
+          document.getElementById('cfgDayLunchStart').value = DEFAULT_SETTINGS.dayLunchStart;
+          document.getElementById('cfgDayLunchEnd').value = DEFAULT_SETTINGS.dayLunchEnd;
+          document.getElementById('cfgDayCloseStart').value = DEFAULT_SETTINGS.dayCloseStart;
+          document.getElementById('cfgDayCloseEnd').value = DEFAULT_SETTINGS.dayCloseEnd;
+          document.getElementById('cfgNightStart').value = DEFAULT_SETTINGS.nightStart;
+          document.getElementById('cfgNightEnd').value = DEFAULT_SETTINGS.nightEnd;
+        });
+
+        document.getElementById('btnSaveTimeModal').addEventListener('click', () => {
+          settings.dayLunchStart = document.getElementById('cfgDayLunchStart').value || DEFAULT_SETTINGS.dayLunchStart;
+          settings.dayLunchEnd = document.getElementById('cfgDayLunchEnd').value || DEFAULT_SETTINGS.dayLunchEnd;
+          settings.dayCloseStart = document.getElementById('cfgDayCloseStart').value || DEFAULT_SETTINGS.dayCloseStart;
+          settings.dayCloseEnd = document.getElementById('cfgDayCloseEnd').value || DEFAULT_SETTINGS.dayCloseEnd;
+          settings.nightStart = document.getElementById('cfgNightStart').value || DEFAULT_SETTINGS.nightStart;
+          settings.nightEnd = document.getElementById('cfgNightEnd').value || DEFAULT_SETTINGS.nightEnd;
+          saveSettings();
+          timeModal.classList.add('hidden');
+          timeModal.classList.remove('flex');
+          renderAll();
+          showToast('매매 허용 시간 설정이 저장되었습니다.');
+        });
+
+        // 4. 매매법 버튼 선택
+        document.querySelectorAll('.strategy-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const val = btn.dataset.strategy;
+            document.getElementById('tradeStrategy').value = val;
+            document.querySelectorAll('.strategy-btn').forEach((b) => {
+              if (b.dataset.strategy === val) {
+                b.className = 'strategy-btn rounded-xl border border-rose-500 bg-rose-500/20 py-2 text-xs font-bold text-rose-300 transition';
+              } else {
+                b.className = 'strategy-btn rounded-xl border border-[#334155] bg-[#0f172a] py-2 text-xs font-medium text-slate-300 transition hover:border-slate-500';
+              }
+            });
+            if (val !== '종베') {
+              document.getElementById('chkOvernightAdd').checked = false;
+            }
+            updateLivePreview();
+          });
+        });
+
+        // 5. 입력 폼 숫자 포맷팅 및 실시간 프리뷰 연동
+        document.getElementById('tradeDeposit').addEventListener('input', (e) => {
+          e.target.value = formatCommaInput(e.target.value, false);
+          updateLivePreview();
+        });
+        document.getElementById('tradeBuyAmount').addEventListener('input', (e) => {
+          e.target.value = formatCommaInput(e.target.value, false);
+          updateLivePreview();
+        });
+        document.getElementById('tradePnl').addEventListener('input', (e) => {
+          e.target.value = formatCommaInput(e.target.value, true);
+          updateLivePreview();
+        });
+
+        ['tradeTime', 'tradeShift', 'chkPyramiding', 'chkStopLossSet', 'chkOvernightAdd'].forEach((id) => {
+          document.getElementById(id).addEventListener('change', () => {
+            if (id === 'chkPyramiding' && !document.getElementById('chkPyramiding').checked) {
+              document.getElementById('chkStopLossSet').checked = false;
+            }
+            updateLivePreview();
+          });
+        });
+
+        // 6. 매매일지 제출
+        document.getElementById('tradeForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+
+          const date = document.getElementById('tradeDate').value;
+          const time = document.getElementById('tradeTime').value;
+          const stock = document.getElementById('tradeStock').value.trim();
+          const shift = document.getElementById('tradeShift').value;
+          const strategy = document.getElementById('tradeStrategy').value;
+          const deposit = parseNumeric(document.getElementById('tradeDeposit').value);
+          const buyAmount = parseNumeric(document.getElementById('tradeBuyAmount').value);
+          const pnl = parseNumeric(document.getElementById('tradePnl').value);
+          const isPyramiding = document.getElementById('chkPyramiding').checked;
+          const stopLossSet = document.getElementById('chkStopLossSet').checked;
+          const isOvernightAdd = document.getElementById('chkOvernightAdd').checked;
+          const memo = document.getElementById('tradeMemo').value.trim();
+
+          if (!stock || deposit <= 0 || buyAmount <= 0) {
+            showToast('종목명, 예수금, 매수금액을 정확히 입력해 주세요.', 'error');
+            return;
+          }
+
+          const newTrade = {
+            id: `trade-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            date,
+            time,
+            shift,
+            stock,
+            strategy,
+            deposit,
+            buyAmount,
+            pnl,
+            isPyramiding,
+            stopLossSet,
+            isOvernightAdd,
+            memo,
+          };
+
+          trades.push(newTrade);
+          saveTrades();
+
+          // 폼 일부 리셋 (날짜, 예수금, 근무형태는 유지)
+          document.getElementById('tradeStock').value = '';
+          document.getElementById('tradeBuyAmount').value = '';
+          document.getElementById('tradePnl').value = '';
+          document.getElementById('tradeMemo').value = '';
+          document.getElementById('chkPyramiding').checked = false;
+          document.getElementById('chkStopLossSet').checked = false;
+          document.getElementById('chkOvernightAdd').checked = false;
+
+          const evalRes = evaluateTradeRules(newTrade, settings);
+          renderAll();
+
+          if (evalRes.allPass) {
+            showToast(`[${stock}] 매매일지 저장 완료! (원칙 완벽 준수)`, 'success');
+          } else {
+            showToast(`[${stock}] 저장 완료 (원칙 위반 항목을 복기해 보세요)`, 'warning');
+          }
+        });
+
+        // 7. 테이블 필터 & 검색
+        ['filterStrategy', 'filterCompliance'].forEach((id) => {
+          document.getElementById(id).addEventListener('change', renderTradeTable);
+        });
+        document.getElementById('filterSearch').addEventListener('input', renderTradeTable);
+
+        // 8. 개별 기록 삭제 (이벤트 위임)
+        document.getElementById('tradeTableBody').addEventListener('click', (e) => {
+          const btn = e.target.closest('.btn-delete-trade');
+          if (!btn) return;
+          const id = btn.dataset.deleteId;
+          const target = trades.find((t) => t.id === id);
+          if (!target) return;
+
+          openConfirmModal(
+            '매매 기록 삭제',
+            `[${target.date} ${target.stock}] 매매 기록을 삭제하시겠습니까?`,
+            () => {
+              trades = trades.filter((t) => t.id !== id);
+              saveTrades();
+              renderAll();
+              showToast('매매 기록이 삭제되었습니다.');
+            }
+          );
+        });
+
+        // 9. 커스텀 확인 모달 버튼
+        document.getElementById('btnConfirmCancel').addEventListener('click', closeConfirmModal);
+        document.getElementById('btnConfirmOk').addEventListener('click', () => {
+          if (typeof confirmCallback === 'function') confirmCallback();
+          closeConfirmModal();
+        });
+
+        // 10. 데이터 초기화
+        document.getElementById('btnResetAll').addEventListener('click', () => {
+          openConfirmModal(
+            '전체 기록 초기화',
+            '예시 데이터를 포함한 모든 매매 기록을 삭제하고 빈 상태로 시작하시겠습니까?',
+            () => {
+              trades = [];
+              saveTrades();
+              renderAll();
+              showToast('모든 매매 기록이 초기화되었습니다.');
+            }
+          );
+        });
+
+        // 11. JSON 백업
+        document.getElementById('btnExportJson').addEventListener('click', () => {
+          const payload = { exportedAt: new Date().toISOString(), settings, trades };
+          const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+          downloadBlob(blob, `trading_journal_backup_${getOffsetDate(0)}.json`);
+          showToast('JSON 백업 파일이 다운로드되었습니다.');
+        });
+
+        // 12. JSON 불러오기
+        document.getElementById('inputImportJson').addEventListener('change', (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            try {
+              const parsed = JSON.parse(ev.target.result);
+              if (Array.isArray(parsed.trades)) {
+                trades = parsed.trades;
+                if (parsed.settings) settings = { ...DEFAULT_SETTINGS, ...parsed.settings };
+                saveSettings();
+                saveTrades();
+                renderAll();
+                showToast(`총 ${trades.length}건의 매매 기록을 불러왔습니다.`);
+              } else {
+                showToast('올바른 백업 파일 형식이 아닙니다.', 'error');
+              }
+            } catch (err) {
+              showToast('JSON 파일을 읽는 중 오류가 발생했습니다.', 'error');
+            }
+            e.target.value = '';
+          };
+          reader.readAsText(file);
+        });
+
+        // 13. CSV (엑셀용 UTF-8 BOM) 다운로드
+        document.getElementById('btnExportCsv').addEventListener('click', () => {
+          if (trades.length === 0) {
+            showToast('내보낼 매매 기록이 없습니다.', 'warning');
+            return;
+          }
+          const headers = [
+            '날짜', '시간', '근무형태', '종목명', '매매법', '당일예수금', '매수금액',
+            '비중(%)', '손익금', '수익률(%)', '불타기', '평단손절', '종베익일추매',
+            '비중원칙', '비중판정사유', '시간원칙', '시간판정사유', '복기메모'
+          ];
+          const rows = trades.map((t) => {
+            const ev = evaluateTradeRules(t, settings);
+            const ret = t.buyAmount > 0 ? ((t.pnl / t.buyAmount) * 100).toFixed(2) : '0.00';
+            return [
+              t.date, t.time, t.shift, t.stock, t.strategy, t.deposit, t.buyAmount,
+              ev.weightPct.toFixed(1), t.pnl, ret,
+              t.isPyramiding ? 'Y' : 'N', t.stopLossSet ? 'Y' : 'N', t.isOvernightAdd ? 'Y' : 'N',
+              ev.weightPass ? 'PASS' : 'FAIL', ev.weightReason,
+              ev.timePass ? 'PASS' : 'FAIL', ev.timeReason,
+              t.memo || ''
+            ].map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',');
+          });
+          const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+          const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+          downloadBlob(blob, `매매일지_${getOffsetDate(0)}.csv`);
+          showToast('엑셀(CSV) 파일이 다운로드되었습니다.');
+        });
+      }
+
+      function downloadBlob(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      }
+
+      // -------------------- 초기화 실행 --------------------
+      function init() {
+        document.getElementById('tradeDate').value = getOffsetDate(0);
+        document.getElementById('tradeTime').value = getCurrentTimeHHMM();
+        bindEvents();
+        renderAll();
+      }
+
+      window.addEventListener('DOMContentLoaded', init);
+    })();
+  </script>
+</body>
+</html>
